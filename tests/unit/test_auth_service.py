@@ -65,7 +65,7 @@ def test_token_persistence(auth_service, mock_api):
     assert new_service.token == "mock-jwt-token-123"
     assert new_service.is_authenticated() is True
 
-def test_logout_clears_persistence(auth_service):
+def test_logout_clears_persistence(auth_service, mock_api):
     """Test that logout wipes the token from disk."""
     auth_service.login("test@example.com", "password123")
     auth_service.logout()

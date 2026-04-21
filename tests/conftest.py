@@ -56,3 +56,10 @@ def sample_step_quiz():
         "question": "What is 2+2?", 
         "correct_answer": "4"
     })
+
+@pytest.fixture
+def client():
+    from app.services.api_client import ApiClient
+    return ApiClient()
+
+

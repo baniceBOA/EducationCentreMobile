@@ -11,7 +11,10 @@ from app.views.dashboard_screen import DashboardScreen
 from kivymd.uix.screenmanager import MDScreenManager
 from app.views.login_screen import LoginScreen
 from app.views.dashboard_screen import DashboardScreen
-from kivymd.uix.transition import MDSlideTransition, MDFadeTransition
+from kivy.uix.screenmanager import SlideTransition as MDSlideTransition
+from kivy.uix.screenmanager import FadeTransition as  MDFadeTransition
+from app.services.auth_service import AuthService
+from kivy.core.window import Window
 
 
 class MainApp(MDApp):
@@ -26,10 +29,28 @@ class MainApp(MDApp):
         self.theme_cls.primary_palette = "Indigo"
         self.theme_cls.theme_style = "Light"
 
-        # 3. Screen Management
         self.sm = MDScreenManager()
+        # Inside MainApp.build()
+        self.auth_service = AuthService()
+        self.login_vm = LoginViewModel(auth_service=self.auth_service)
+
+        login_screen = LoginScreen(name="login")
+        login_screen.view_model = self.login_vm
+        sm.add_widget(login_screen)
+
+         # 3. Screen Management
         self.sm.add_widget(DashboardScreen(name="dashboard"))
         self.sm.add_widget(LoginScreen(name="login"))
+
+        # Auto-login Logic
+        if self.auth_service.is_authenticated():
+            self.sm.current = "dashboard"
+        else:
+            self.sm.current = "login"
+
+       
+        
+        
         
         return self.root_widget()
 

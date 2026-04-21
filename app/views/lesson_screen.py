@@ -1,109 +1,112 @@
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
-from kivymd.uix.label import MDLabel
-from kivymd.uix.textfield import MDTextField
-from kivymd.uix.button import MDButton, MDButtonText
 from kivymd.uix.scrollview import MDScrollView
-from kivymd.uix.screen import MDScreen
+from kivymd.uix.button import MDButton, MDButtonText
 from kivymd.uix.progressindicator import MDLinearProgressIndicator
+from kivymd.uix.appbar import (
+    MDTopAppBar,
+    MDTopAppBarLeadingButtonContainer,
+    MDActionTopAppBarButton,
+)
+from kivymd.uix.label import MDLabel
+from kivymd.app import MDApp
+
+# Internal components for different step types
+from app.views.components.step_factory import get_step_widget
 
 
 class LessonScreen(MDScreen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.container = MDBoxLayout(orientation="vertical", spacing="12dp", padding="16dp", adaptive_height=True)
-        scroll = MDScrollView()
-        scroll.add_widget(self.container)
-        self.progress_bar = MDLinearProgressIndicator(
-            value=0, 
-            type="determinate",
-            pos_hint={"top": 1}
+        self.vm = None
+
+        # Main Layout
+        self.main_layout = MDBoxLayout(orientation="vertical")
+
+        # 1. Top App Bar (M3 Style)
+        self.app_bar = MDTopAppBar(
+            type="small",
+            headline_text="Lesson",
         )
-        self.add_widget(self.progress_bar)
-        self.add_widget(scroll)
+        leading_nav = MDTopAppBarLeadingButtonContainer()
+        back_btn = MDActionTopAppBarButton(icon="arrow-left")
+        back_btn.bind(on_release=lambda x: self.go_back())
+        leading_nav.add_widget(back_btn)
+        self.app_bar.add_widget(leading_nav)
+        self.main_layout.add_widget(self.app_bar)
 
-    def render_step(self, step_model):
-        """Clears current view and injects the new step component."""
-        self.container.clear_widgets()
-        component = self.get_component_for_step(step_model)
-        self.container.add_widget(component)
-
-    def get_component_for_step(self, step):
-        if step.type == "text":
-            return StepTextContent(text=step.content)
-        elif step.type == "quiz":
-            return StepQuizContent(question=step.question, step_id=step.id)
-        return MDLabel(text="Unknown Step Type")
-
-        
-
-    def on_vm_update(self, instance, value):
-        """Called when current_step changes in VM."""
-        self.progress_bar.value = self.vm.progress * 100
-        self.render_step(self.vm.current_step)
-
-    def render_step(self, step):
-        # Clears current sub-components (Quiz/Text/Slider)
-        self.ids.step_container.clear_widgets()
-        
-        # Factory method to get the M3 component
-        component = self.get_step_ui(step)
-        self.ids.step_container.add_widget(component)
-
-
-
-class LessonScreen(MDScreen):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.layout = MDBoxLayout(orientation="vertical")
-        
-        # 1. Initialize the M3 Progress Indicator
+        # 2. Progress Indicator
         self.progress_bar = MDLinearProgressIndicator(
             value=0,
             type="determinate",
-            # Indigo is our primary palette from main.py
+            size_hint_y=None,
+            height="4dp",
         )
-        
-        self.layout.add_widget(self.progress_bar)
-        
-        # 2. Container for the dynamic step content (Text/Quiz/Slider)
-        self.step_container = MDBoxLayout(orientation="vertical", padding="16dp")
-        self.layout.add_widget(self.step_container)
-        
-        self.add_widget(self.layout)
+        self.main_layout.add_widget(self.progress_bar)
 
-    def bind_vm(self, vm):
-        self.vm = vm
-        # Bind the ViewModel's progress to the UI component's value
-        self.vm.bind(progress=self.update_progress_ui)
+        # 3. Dynamic Content Area (Scrollable)
+        self.scroll = MDScrollView()
+        self.step_container = MDBoxLayout(
+            orientation="vertical",
+            spacing="16dp",
+            padding="24dp",
+            adaptive_height=True
+        )
+        self.scroll.add_widget(self.step_container)
+        self.main_layout.add_widget(self.scroll)
 
-    def update_progress_ui(self, instance, value):
-        # Update the progress bar value (0-100)
+        # 4. Bottom Navigation Action
+        self.bottom_bar = MDBoxLayout(
+            adaptive_height=True,
+            padding="16dp",
+            md_bg_color=self.theme_cls.surfaceColor
+        )
+        self.next_btn = MDButton(
+            style="filled",
+            pos_hint={"center_x": 0.5},
+            disabled=True  # Disabled until step validation passes
+        )
+        self.next_btn.add_widget(MDButtonText(text="Next Step"))
+        self.next_btn.bind(on_release=self.handle_next)
+        self.bottom_bar.add_widget(self.next_btn)
+        self.main_layout.add_widget(self.bottom_bar)
+
+        self.add_widget(self.main_layout)
+
+    def on_enter(self):
+        """Called when screen is displayed. Syncs with ViewModel."""
+        if self.vm:
+            self.vm.bind(current_step=self.render_step)
+            self.vm.bind(progress=self.update_progress)
+            self.vm.bind(can_move_next=self.toggle_next_button)
+            # Initial render
+            self.render_step(None, self.vm.current_step)
+            self.update_progress(None, self.vm.progress)
+
+    def render_step(self, instance, step_model):
+        """Clears the container and injects the new step UI."""
+        self.step_container.clear_widgets()
+        
+        # The Step Factory returns an M3 widget based on step.type
+        step_widget = get_step_widget(step_model, self.vm)
+        self.step_container.add_widget(step_widget)
+        
+        # Reset scroll to top for new content
+        self.scroll.scroll_y = 1
+
+    def update_progress(self, instance, value):
         self.progress_bar.value = value
 
-# --- Sub-Components ---
+    def toggle_next_button(self, instance, value):
+        self.next_btn.disabled = not value
 
-class StepTextContent(MDLabel):
-    def __init__(self, text, **kwargs):
-        super().__init__(**kwargs)
-        self.text = text
-        self.role = "body-large"  # M3 Typography
-        self.adaptive_height = True
+    def handle_next(self, *args):
+        if self.vm:
+            if self.vm.is_last_step:
+                # Handle module completion
+                MDApp.get_running_app().change_screen("dashboard")
+            else:
+                self.vm.next_step()
 
-class StepQuizContent(MDBoxLayout):
-    def __init__(self, question, step_id, **kwargs):
-        super().__init__(**kwargs)
-        self.orientation = "vertical"
-        self.spacing = "20dp"
-        self.adaptive_height = True
-        
-        self.add_widget(MDLabel(text=question, role="title-medium"))
-        
-        self.answer_field = MDTextField(mode="outlined")
-        self.answer_field.add_widget(MDLabel(text="Your Answer"))
-        self.add_widget(self.answer_field)
-        
-        btn = MDButton(style="filled")
-        btn.add_widget(MDButtonText(text="Check Answer"))
-        # In a real build, this would bind to the ViewModel's check_logic
-        self.add_widget(btn)
+    def go_back(self):
+        MDApp.get_running_app().change_screen("dashboard", direction="right")

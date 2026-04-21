@@ -6,7 +6,7 @@ class StorageService:
     _local_cache = {} # Desktop fallback
 
     @classmethod
-    def _get_prefs(cls):
+    def _get_config(cls):
         if platform == 'android':
             from jnius import autoclass, cast
             PythonActivity = autoclass('org.kivy.android.PythonActivity')

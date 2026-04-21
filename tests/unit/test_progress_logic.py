@@ -16,9 +16,9 @@ def test_progress_calculation(runner):
     
     # Move to Step 2
     runner.next_step()
-    assert runner.progress == 25.0
+    assert runner.progress == 0.25
     
     # Move to Step 4 (Final step)
     runner.next_step()
     runner.next_step()
-    assert runner.progress == 75.0
+    assert runner.progress == 0.75

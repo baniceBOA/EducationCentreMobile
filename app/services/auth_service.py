@@ -1,18 +1,13 @@
 import requests
-from kivy.config import ConfigParser
+from app.services.storage_service import StorageService
 from app.config import settings
 
 class AuthService:
     def __init__(self):
-        self.config = ConfigParser()
-        # Initialize the 'auth.ini' file in the app's data folder
-        self.config.read('auth.ini')
-        if not self.config.has_section('auth'):
-            self.config.add_section('auth')
-        
-        # Load token and user from disk if they exist
-        self.token = self.config.getdefault('auth', 'token', None)
-        self.current_user_email = self.config.getdefault('auth', 'email', None)
+        # Load token and user from secure storage
+        self.token = StorageService.get('auth_token')
+        self.current_user_email = StorageService.get('user_email')
+        self.current_user = {"email": self.current_user_email} if self.current_user_email else None
 
     def is_authenticated(self) -> bool:
         return self.token is not None
@@ -35,18 +30,33 @@ class AuthService:
     def _save_session(self, token, email):
         """Internal helper to persist data."""
         self.token = token
+        self.current_user = {"email": email}
         self.current_user_email = email
-        self.config.set('auth', 'token', token)
-        self.config.set('auth', 'email', email)
-        self.config.write()
+        StorageService.save('auth_token', token)
+        StorageService.save('user_email', email)
 
     def logout(self):
         """Wipes the local session."""
         self.token = None
+        self.current_user = None
         self.current_user_email = None
-        self.config.set('auth', 'token', '')
-        self.config.set('auth', 'email', '')
-        self.config.write()
+        StorageService.clear('auth_token')
+        StorageService.clear('user_email')
+
+    def signup(self, email: str, password: str) -> bool:
+        try:
+            response = requests.post(
+                f"{settings.API_BASE_URL}/signup",
+                json={"email": email, "password": password},
+                timeout=5
+            )
+            if response.status_code == 201:
+                data = response.json()
+                self._save_session(data.get("token"), email)
+                return True
+            return False
+        except requests.RequestException:
+            return False
 
     def get_auth_header(self) -> dict:
         """Helper for ApiClient to make authorized requests."""
@@ -55,15 +65,7 @@ class AuthService:
         return {}
 
 
-from app.services.storage_service import StorageService
 
-class AuthService:
-    def __init__(self):
-        self.token = StorageService.get("jwt_token")
-        self.user_email = StorageService.get("user_email")
 
-    def _save_session(self, token, email):
-        self.token = token
-        StorageService.save("jwt_token", token)
-        StorageService.save("user_email", email)
+   
     

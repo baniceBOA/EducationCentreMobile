@@ -7,6 +7,7 @@ def app():
 
 def test_screen_transition_login_to_dashboard(app):
     """Verify transition from login to dashboard."""
+    app.build()  # Initialize the app and its screen manager
     sm = app.sm  # Access the screen manager
     sm.current = "login"
     
@@ -19,5 +20,6 @@ def test_screen_transition_login_to_dashboard(app):
 
 def test_screen_transition_to_lesson(app):
     """Verify transition into a specific lesson."""
+    app.build()
     app.change_screen("lesson")
     assert app.sm.current == "lesson"
