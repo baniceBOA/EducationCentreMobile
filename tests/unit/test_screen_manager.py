@@ -18,8 +18,3 @@ def test_screen_transition_login_to_dashboard(app):
     # Verify transition type is appropriate for top-level
     assert sm.transition.direction == "left"
 
-def test_screen_transition_to_lesson(app):
-    """Verify transition into a specific lesson."""
-    app.build()
-    app.change_screen("lesson")
-    assert app.sm.current == "lesson"

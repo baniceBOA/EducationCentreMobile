@@ -3,14 +3,20 @@
 class GradingService:
     @staticmethod
     def check_answer(step, user_input):
-        """Matches web GradeService.check_answer logic."""
         if user_input is None:
             return False
-            
-        cleaned_input = str(user_input).strip().lower()
-        target = str(step.correct_answer).strip().lower()
-        
-        return cleaned_input == target
+
+        if step.type == "quiz":
+            return str(user_input).strip().lower() == str(step.correct_answer).strip().lower()
+
+        if step.type == "slider":
+            try:
+                value = float(user_input)
+            except (ValueError, TypeError):
+                return False
+            return abs(value - step.target_value) <= step.threshold
+
+        return False
 
     @staticmethod
     def validate_slider(step, user_value):
@@ -24,3 +30,6 @@ class GradingService:
         except (ValueError, TypeError):
             # Prevents crashes if data is malformed
             return False
+
+
+    

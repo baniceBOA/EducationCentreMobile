@@ -24,10 +24,16 @@ class LessonScreen(MDScreen):
         self.main_layout = MDBoxLayout(orientation="vertical")
 
         # 1. Top App Bar (M3 Style)
-        self.app_bar = MDTopAppBar(
-            type="small",
-            headline_text="Lesson",
+        self.app_bar = MDTopAppBar(type="small")
+        # Add headline label manually since headline_text parameter
+        # is not supported in this KivyMD version
+        headline = MDLabel(
+            text="Lesson",
+            halign="left",
+            valign="center",
+            theme_text_color="Primary"
         )
+        self.app_bar.add_widget(headline)
         leading_nav = MDTopAppBarLeadingButtonContainer()
         back_btn = MDActionTopAppBarButton(icon="arrow-left")
         back_btn.bind(on_release=lambda x: self.go_back())

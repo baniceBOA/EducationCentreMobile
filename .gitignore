@@ -1,6 +1,12 @@
 .env
 venv/
 __pycache__/
+.pytest_cache/
+EducationCentreMobile.txt
+module_cache.json
+kivymd-readthedocs-io-en-latest_compressed.pdf
+*.txt
+*.log
 *.pyc
 *.pyo
 *.pyd

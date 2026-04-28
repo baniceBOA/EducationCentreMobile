@@ -3,12 +3,13 @@ from app.main import MainApp
 
 @pytest.fixture
 def app():
-    return MainApp()
+    app = MainApp()
+    app.build()
+    return app
 
 def test_drawer_state_toggle(app):
     """Verify that the navigation drawer state can be toggled."""
-    # Assuming we name our drawer 'nav_drawer' in the KV/Python setup
-    drawer = app.root.ids.nav_drawer
+    drawer = app.drawer
     
     # Initial state should be closed
     assert drawer.state == "close"
@@ -16,3 +17,4 @@ def test_drawer_state_toggle(app):
     # Toggle logic
     app.toggle_nav_drawer()
     assert drawer.state == "open"
+

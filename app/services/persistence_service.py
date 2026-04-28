@@ -1,4 +1,5 @@
 from kivy.config import ConfigParser
+from configparser import NoOptionError
 import os
 
 class PersistenceService:
@@ -17,7 +18,8 @@ class PersistenceService:
     def save_progress(cls, module_id, step_index):
         config = cls._get_config()
         config.set('module_progress', str(module_id), str(step_index))
-        config.write()
+        with open('progress.ini', 'w') as f:
+            config.write(f)
 
     @classmethod
     def get_last_step(cls, module_id):
@@ -26,3 +28,9 @@ class PersistenceService:
             return int(config.get('module_progress', str(module_id)))
         except (NoOptionError, ValueError):
             return 0
+
+    @classmethod
+    def clear_cache(cls):
+        """Clear in-memory config cache (useful for tests)."""
+        cls._config = None
+
